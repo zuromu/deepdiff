@@ -2094,7 +2094,12 @@ class DeepDiff(ResultDict, SerializationMixin, DistanceMixin, DeepDiffProtocol, 
             # metadata same -- the difference is in the content
             shape = level.t1.shape
             dimensions = len(shape)
-            if dimensions == 1:
+            if dimensions == 0:
+                # A 0-d array holds a single value and is not iterable; comparing
+                # it as an iterable would raise "iteration over a 0-d array".
+                if not np.array_equal(level.t1, level.t2, equal_nan=self.ignore_nan_inequality):
+                    self._report_result('values_changed', level, local_tree=local_tree)
+            elif dimensions == 1:
                 self._diff_iterable(level, parents_ids, _original_type=_original_type, local_tree=local_tree)
             elif (self.ignore_order_func and self.ignore_order_func(level)) or self.ignore_order:
                 # arrays are converted to python lists so that certain features of DeepDiff can apply on them easier.

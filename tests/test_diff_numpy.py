@@ -149,6 +149,25 @@ NUMPY_CASES = {
         'deepdiff_kwargs': {},
         'expected_result': {},
     },
+    'numpy_0d_unequal': {
+        't1': np.array(1),
+        't2': np.array(2),
+        'deepdiff_kwargs': {},
+        'expected_result': {
+            'values_changed': {
+                'root': {
+                    'new_value': np.array(2),
+                    'old_value': np.array(1),
+                }
+            },
+        },
+    },
+    'numpy_0d_equal': {
+        't1': np.array(1),
+        't2': np.array(1),
+        'deepdiff_kwargs': {},
+        'expected_result': {},
+    },
     'numpy_datetime_unequal': {
         't1': np.datetime64('2023-07-05T10:11:12'),
         't2': np.datetime64('2024-07-05T10:11:12'),
