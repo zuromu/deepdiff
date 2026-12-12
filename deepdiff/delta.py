@@ -847,6 +847,44 @@ class Delta:
             self._simple_set_elem_value(obj=parent, path_for_err_reporting=path, elem=parent_to_obj_elem,
                                         value=new_obj, action=parent_to_obj_action)
 
+    def _reverse_path(self, path, path_info):
+        """
+        Find where a changed item lives in the object produced by applying this delta.
+
+        ``new_path`` is a t2 path. When an iterable is diffed with ignore_order,
+        the t2 index does not match the index in the applied object: the
+        additions and removals reported for that iterable are applied after
+        the value changes and shift the item around. Undo that shift so the
+        reverse delta changes the right item.
+        """
+        new_path = path_info.get('new_path')
+        if not new_path:
+            return path
+
+        elements = _path_to_elements(path)
+        index = elements[-1][0]
+        if not isinstance(index, int):
+            return new_path
+
+        container = list(elements[:-1])
+        container_str = stringify_path(container[1:], root_element=container[0])
+        added = self.diff.get('iterable_items_added_at_indexes', {})
+        removed = self.diff.get('iterable_items_removed_at_indexes', {})
+        added_indexes = added.get(container_str, {})
+        removed_indexes = removed.get(container_str, {})
+        if not added_indexes and not removed_indexes:
+            return new_path
+
+        base = index - sum(1 for i in removed_indexes if i < index)
+        # Every added item at or before the index pushes it further right.
+        index = base
+        while True:
+            shifted = base + sum(1 for i in added_indexes if i <= index)
+            if shifted == index:
+                break
+            index = shifted
+        return stringify_path(container[1:] + [(index, GET)], root_element=container[0])
+
     def _get_reverse_diff(self):
         if not self.bidirectional:
             raise ValueError('Please recreate the delta with bidirectional=True')
@@ -870,14 +908,14 @@ class Delta:
             elif action == 'values_changed':
                 r_diff[action] = {}
                 for path, path_info in info.items():
-                    reverse_path = path_info['new_path'] if path_info.get('new_path') else path
+                    reverse_path = self._reverse_path(path, path_info)
                     r_diff[action][reverse_path] = {
                         'new_value': path_info['old_value'], 'old_value': path_info['new_value']
                     } 
             elif action == 'type_changes':
                 r_diff[action] = {}
                 for path, path_info in info.items():
-                    reverse_path = path_info['new_path'] if path_info.get('new_path') else path
+                    reverse_path = self._reverse_path(path, path_info)
                     r_diff[action][reverse_path] = {
                         'old_type': path_info['new_type'], 'new_type': path_info['old_type'],
                     }

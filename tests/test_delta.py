@@ -1257,6 +1257,19 @@ class TestIgnoreOrderDelta:
         assert t1 + delta == t1_plus_delta, f"test_ignore_order_delta_cases {test_name} 'asserting that delta is not mutated once it is applied' failed"
         # assert not DeepDiff(t1_plus_delta, expected_t1_plus_delta, ignore_order=True), f"test_ignore_order_delta_cases {test_name} failed: diff = {DeepDiff(t1_plus_delta, expected_t1_plus_delta, ignore_order=True)}"
 
+    def test_ignore_order_bidirectional_delta_restores_t1(self):
+        # https://github.com/seperman/deepdiff/issues/700
+        t1 = [1, 2]
+        t2 = [0, 2, 3]
+        options = dict(ignore_order=True, report_repetition=True)
+        delta = Delta(DeepDiff(t1, t2, **options), bidirectional=True, raise_errors=True)
+
+        t1_plus_delta = t1 + delta
+        assert not DeepDiff(t1_plus_delta, t2, **options)
+
+        restored = t1_plus_delta - delta
+        assert not DeepDiff(restored, t1, **options)
+
 
 DELTA_NUMPY_TEST_CASES = {
     'delta_case15_similar_to_delta_numpy': {
