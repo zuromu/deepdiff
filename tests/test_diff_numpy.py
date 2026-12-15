@@ -162,6 +162,31 @@ NUMPY_CASES = {
             },
         },
     },
+    'numpy_0d_equal': {
+        't1': np.array(1),
+        't2': np.array(1),
+        'deepdiff_kwargs': {},
+        'expected_result': {},
+    },
+    'numpy_0d_unequal': {
+        't1': np.array(1),
+        't2': np.array(2),
+        'deepdiff_kwargs': {},
+        'expected_result': {
+            'values_changed': {
+                'root': {
+                    'new_value': np.array(2),
+                    'old_value': np.array(1),
+                }
+            },
+        },
+    },
+    'numpy_0d_nan_ignore_nan_inequality': {
+        't1': np.array(np.nan),
+        't2': np.array(np.nan),
+        'deepdiff_kwargs': {'ignore_nan_inequality': True},
+        'expected_result': {},
+    },
 }
 
 

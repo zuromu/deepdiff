@@ -910,6 +910,15 @@ class TestDeepHashPrep:
         except Exception as e:
             assert str(e).strip("'") == HASH_LOOKUP_ERR_MSG.format(t1[0])
 
+    def test_hash_numpy_0d_array(self):
+        t1 = {'x': np.array(2)}
+        t1_hash = DeepHashPrep(t1)[t1]
+        t2 = {'x': np.array(3)}
+        t2_hash = DeepHashPrep(t2)[t2]
+        assert t1_hash != t2_hash
+        t1_same = {'x': np.array(2)}
+        assert t1_hash == DeepHashPrep(t1_same)[t1_same]
+
     def test_pandas(self):
         import pandas as pd
         df = pd.DataFrame({"a": [1]})

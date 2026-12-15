@@ -16,7 +16,7 @@ from deepdiff.helper import (strings, numbers, only_numbers, times, unprocessed,
                              number_to_string, datetime_normalize, KEY_TO_VAL_STR,
                              get_truncate_datetime, dict_, add_root_to_paths, PydanticBaseModel,
                              separate_wildcard_and_exact_paths,
-                             SetOrdered)
+                             SetOrdered, np_ndarray)
 
 from deepdiff.base import Base
 
@@ -711,6 +711,10 @@ class DeepHash(Base):
                 yield from list(obj.schema.items())  # type: ignore
                 yield from obj.rows()  # type: ignore
             result, counts = self._prep_iterable(obj=gen(), parent=parent, parents_ids=parents_ids)
+
+        elif isinstance(obj, np_ndarray) and obj.ndim == 0:
+            # A 0-d array holds one value and is not iterable: hash the scalar it holds.
+            result, counts = self._hash(obj[()], parent=parent, parents_ids=parents_ids)
 
         elif isinstance(obj, Iterable):
             result, counts = self._prep_iterable(obj=obj, parent=parent, parents_ids=parents_ids)
