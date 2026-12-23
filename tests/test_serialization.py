@@ -191,6 +191,18 @@ class TestSerialization:
         # verbose_level=1: dictionary_item_added is a list
         assert isinstance(result.get("dictionary_item_added"), list)
 
+    def test_to_dict_json_serializable_when_embedded(self):
+        t1 = {"a": 1, "b": 2, "c": 3}
+        t2 = {"a": 1, "b": 2, "c": 4, "e": "new"}
+        diff = DeepDiff(t1, t2)
+        serialized = json.dumps({"diffs": diff.to_dict()})
+        assert json.loads(serialized) == {
+            "diffs": {
+                "dictionary_item_added": ["root['e']"],
+                "values_changed": {"root['c']": {"new_value": 4, "old_value": 3}},
+            }
+        }
+
     def test_serialize_pydantic_model(self):
         obj = SampleSchema(
             works=True,
