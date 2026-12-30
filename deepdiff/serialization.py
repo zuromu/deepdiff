@@ -790,6 +790,19 @@ _INT64_MAX = 9223372036854775807
 _INT64_MIN = -9223372036854775808
 
 
+def _convert_namedtuples_to_dicts(obj):
+    """Recursively convert NamedTuples to dicts, preserving other structure."""
+    if isinstance(obj, tuple) and hasattr(obj, '_fields'):
+        # NamedTuple: convert to dict using _asdict(), then recursively process values
+        result = obj._asdict()
+        return {k: _convert_namedtuples_to_dicts(v) for k, v in result.items()}
+    if isinstance(obj, dict):
+        return {k: _convert_namedtuples_to_dicts(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_convert_namedtuples_to_dicts(v) for v in obj]
+    return obj
+
+
 def _convert_oversized_ints(obj):
     """Recursively convert integers exceeding 64-bit range to strings.
     orjson cannot serialize integers outside the signed 64-bit range."""
@@ -853,9 +866,14 @@ def json_dumps(
             return result
         return result.decode(encoding='utf-8')
     else:
+        # Convert NamedTuples to dicts so json.dumps serializes them correctly
+        item = _convert_namedtuples_to_dicts(item)
+        # Convert large integers to strings (orjson limitation)
+        item = _convert_oversized_ints(item)
         result = json.dumps(
             item,
             default=json_convertor_default(default_mapping=default_mapping),
+            separators=(',', ':'),
             **kwargs)
         if return_bytes:
             return result.encode(encoding='utf-8')
